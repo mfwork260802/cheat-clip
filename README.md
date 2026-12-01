@@ -135,6 +135,30 @@ Cheat Clip PRO uses Google's AI to find the best viral moments for free:
 
 ---
 
+## #️⃣ Hashtag Tracker (TikTok, Instagram, YouTube)
+
+Finds the posts that use a hashtag and reports views, likes, comments, shares, saves, engagement rate, top posts, top creators and posts per day. Every platform returns the same fields, so the results merge into one spreadsheet. No paid scraping service is needed.
+
+| Platform | How it works | Needs |
+| --- | --- | --- |
+| TikTok | Opens `tiktok.com/tag/<tag>` in headless Chromium and reads the data the page loads | `pip install playwright` then `playwright install chromium` |
+| Instagram | Instagram's web API, logged in | `INSTAGRAM_SESSIONID` in `backend/.env`, from a **secondary** account |
+| YouTube | `youtube.com/hashtag/<tag>` via yt-dlp | nothing |
+| Threads, Facebook | not supported yet | |
+
+**Command line:**
+
+```bash
+python -m backend.scrapers.hashtag namakampanye --limit 200 --csv hasil.csv
+python -m backend.scrapers.hashtag namakampanye -p tiktok,instagram --since 2026-11-01 --strict --json report.json
+```
+
+`--strict` keeps only posts whose caption contains the exact hashtag (best for unique campaign hashtags). `--dump-raw DIR` saves the raw platform responses, which helps when a platform changes its format.
+
+**API:** `GET /api/scrape/hashtag?tag=namakampanye&platforms=tiktok,instagram,youtube&limit=100&since=2026-11-01&strict=true` (add `&format=csv` for a spreadsheet), or one platform with `GET /api/scrape/hashtag/tiktok?tag=…`. If one platform fails, the others still return and the reason is listed under `errors`.
+
+---
+
 ## 🔎 YouTube Scraper (free, no API key)
 
 A built-in scraper for YouTube data, powered by `yt-dlp`. It needs no API key and has no daily quota. Use it from the API or the command line.

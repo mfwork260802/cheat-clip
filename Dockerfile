@@ -43,6 +43,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir -r requirements.txt
 
+# Chromium for the TikTok hashtag scraper
+RUN python -m playwright install --with-deps chromium
+
 # Copy backend code
 COPY backend ./backend
 

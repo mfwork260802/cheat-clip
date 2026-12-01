@@ -13,6 +13,9 @@ yt-dlp[default]>=2026.0.0
 youtube-transcript-api>=1.2.0
 requests>=2.31.0
 
+# Headless browser for the TikTok hashtag scraper (then: playwright install chromium)
+playwright>=1.45.0
+
 # Whisper AI Transcription & Audio Processing
 torch>=2.0.0
 openai-whisper>=20231117

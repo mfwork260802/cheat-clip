@@ -1,10 +1,11 @@
 """HTTP endpoints for the scrapers. Add `format=csv` to download a spreadsheet."""
-from typing import Any, Callable, Dict, Literal
+from typing import Any, Callable, Dict, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
+from backend.scrapers import hashtag as ht
 from backend.scrapers import youtube as yt
 
 router = APIRouter(prefix="/api/scrape", tags=["Scraper"])
@@ -70,3 +71,61 @@ async def youtube_comments(
     format: Fmt = "json",
 ):
     return await _run(yt.get_comments, format, "youtube-comments", url, limit, sort)
+
+
+# --------------------------------------------------------------------------- #
+# Hashtag tracker
+# --------------------------------------------------------------------------- #
+def _hashtag_response(report: Dict[str, Any], fmt: str, filename: str):
+    if fmt == "csv":
+        return Response(
+            content="﻿" + yt.to_csv({"items": report["posts"]}),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'},
+        )
+    return report
+
+
+@router.get("/hashtag", summary="Track a hashtag on TikTok, Instagram and YouTube in one report")
+async def hashtag_track(
+    tag: str = Query(..., description="Hashtag, with or without #"),
+    platforms: str = Query("tiktok,instagram,youtube", description="Comma list"),
+    limit: int = Query(50, ge=1, le=ht.MAX_LIMIT, description="Max posts per platform"),
+    since: Optional[str] = Query(None, description="Only posts on/after this date (YYYY-MM-DD)"),
+    until: Optional[str] = Query(None, description="Only posts on/before this date (YYYY-MM-DD)"),
+    strict: bool = Query(False, description="Keep only captions containing the exact #tag"),
+    youtube_enrich: bool = Query(True, description="Open each YouTube video for likes, comments and date"),
+    instagram_tab: Literal["recent", "top"] = "recent",
+    format: Fmt = "json",
+):
+    try:
+        report = await run_in_threadpool(
+            ht.track, tag, platforms.split(","), limit, since, until, strict, youtube_enrich, instagram_tab
+        )
+    except ht.HashtagError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    return _hashtag_response(report, format, f"hashtag-{report['hashtag']}")
+
+
+@router.get("/hashtag/{platform}", summary="Track a hashtag on one platform")
+async def hashtag_one_platform(
+    platform: Literal["tiktok", "instagram", "youtube", "threads", "facebook"],
+    tag: str = Query(..., description="Hashtag, with or without #"),
+    limit: int = Query(50, ge=1, le=ht.MAX_LIMIT),
+    since: Optional[str] = None,
+    until: Optional[str] = None,
+    strict: bool = False,
+    youtube_enrich: bool = True,
+    instagram_tab: Literal["recent", "top"] = "recent",
+    format: Fmt = "json",
+):
+    try:
+        report = await run_in_threadpool(
+            ht.track, tag, [platform], limit, since, until, strict, youtube_enrich, instagram_tab
+        )
+    except ht.HashtagError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    if report["errors"] and not report["posts"]:
+        err = report["errors"][platform]
+        raise HTTPException(status_code=err["status"], detail=err["message"])
+    return _hashtag_response(report, format, f"hashtag-{platform}-{report['hashtag']}")
