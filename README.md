@@ -135,6 +135,33 @@ Cheat Clip PRO uses Google's AI to find the best viral moments for free:
 
 ---
 
+## 🔎 YouTube Scraper (free, no API key)
+
+A built-in scraper for YouTube data, powered by `yt-dlp`. It needs no API key and has no daily quota. Use it from the API or the command line.
+
+**API** (open `http://localhost:8000/docs` and look under *Scraper*). Add `&format=csv` to any endpoint to download a spreadsheet.
+
+| Endpoint | What it returns |
+| --- | --- |
+| `GET /api/scrape/youtube/video?url=…` | Title, views, likes, comments, engagement rate, tags, chapters, channel and subscribers |
+| `GET /api/scrape/youtube/channel?url=@handle&tab=videos&limit=30` | Latest videos, shorts or streams of a channel, with a views summary |
+| `GET /api/scrape/youtube/playlist?url=…&limit=50` | Items of a playlist |
+| `GET /api/scrape/youtube/search?q=…&limit=20` | Search results |
+| `GET /api/scrape/youtube/comments?url=…&limit=100&sort=top` | Top-level comments, with likes and pinned / creator flags |
+
+**Command line** (from the project root, with the virtual environment active):
+
+```bash
+python -m backend.scrapers.youtube video https://youtu.be/dQw4w9WgXcQ
+python -m backend.scrapers.youtube channel @GoogleDevelopers --tab shorts --limit 20 --csv shorts.csv
+python -m backend.scrapers.youtube search "podcast indonesia" --limit 10 --json results.json
+python -m backend.scrapers.youtube comments https://youtu.be/dQw4w9WgXcQ --limit 200 --sort new
+```
+
+Results are cached for 10 minutes (`SCRAPE_CACHE_TTL_SECONDS`). The scraper reuses the app's cookies and `PROXY_URL`, so if YouTube shows a "not a bot" check, add cookies as described in Common Problems below. Tests: `python -m pytest backend/tests -q`.
+
+---
+
 ## ❓ Common Problems & Easy Fixes
 
 ### 1. "Failed to render video" or `The system cannot find the file specified`

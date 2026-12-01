@@ -15,6 +15,7 @@ from backend.routers import (
     downloads_router,
     media_router,
     render_router,
+    scrape_router,
     system_router,
 )
 # Re-exports for backwards compatibility
@@ -132,6 +133,7 @@ app.include_router(media_router)
 app.include_router(cookies_router)
 app.include_router(downloads_router)
 app.include_router(system_router)
+app.include_router(scrape_router)
 
 # Mount built frontend in production container if dist/ exists
 from pathlib import Path
